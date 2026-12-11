@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Duty Roster – Faujdarhat Cadet College</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1b2030;--mu:#667;--pri:#1f5fbf;--pri2:#e6efff;--hol:#ececf2;--hi:#fff2b3;--bd:#dde1ec}
+@media (prefers-color-scheme:dark){:root{--bg:#12151d;--card:#1b2030;--tx:#e8ebf5;--mu:#9aa1b5;--pri:#7fb0ff;--pri2:#22304d;--hol:#262b3a;--hi:#5a4a00;--bd:#2d3447}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,"Noto Sans Bengali",sans-serif;font-size:16px}
+header{background:var(--pri);color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:18px}header p{margin:2px 0 0;font-size:13px;opacity:.9}
+nav{display:flex;gap:6px;padding:10px 12px;position:sticky;top:0;background:var(--bg);z-index:5}
+nav button{flex:1;padding:9px 4px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font:inherit;font-size:14px;cursor:pointer}
+nav button.on{background:var(--pri);color:#fff;border-color:var(--pri);font-weight:600}
+main{padding:0 12px 24px;max-width:900px;margin:auto}
+select,input,textarea{width:100%;padding:10px;font:inherit;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);margin:4px 0 10px}
+textarea{font-family:ui-monospace,monospace;font-size:12px;min-height:130px}
+button.pb{background:var(--pri);color:#fff;border:0;border-radius:10px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer;margin-right:8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin:10px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{background:var(--pri2);color:var(--pri);border-radius:20px;padding:3px 10px;font-size:13px;font-weight:600}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.date{font-weight:700}.day,.mu{color:var(--mu);font-size:13px}
+.badge{display:inline-block;background:var(--pri);color:#fff;border-radius:6px;padding:2px 8px;font-size:13px;margin:2px 3px 2px 0}
+.today{border:2px solid var(--pri)}.hol{background:var(--hol)}
+.wrap{overflow-x:auto;border:1px solid var(--bd);border-radius:12px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:640px}
+th,td{padding:6px 7px;border-bottom:1px solid var(--bd);text-align:center;white-space:nowrap}
+th{background:var(--pri2);color:var(--pri)}td.hi{background:var(--hi);font-weight:700}
+h3{margin:16px 0 6px;font-size:16px}
+.t{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed var(--bd);font-size:14px}
+.ok{color:#1a7f37}.er{color:#c62828}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">Duty Roster</h1><p id="sub">Faujdarhat Cadet College</p></header>
+<nav id="nav"></nav>
+<main id="app">Loading…</main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getFirestore,doc,getDoc,setDoc} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import {getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+
+/* ===== FIREBASE CONFIG (from your Firebase console) ===== */
+const firebaseConfig={
+  apiKey:"AIzaSyD7tOpSQStUi-bHQCql8_SALO1PlRUL3g0",
+  authDomain:"fcc-roster-8d50d.firebaseapp.com",
+  projectId:"fcc-roster-8d50d",
+  storageBucket:"fcc-roster-8d50d.firebasestorage.app",
+  messagingSenderId:"686155752232",
+  appId:"1:686155752232:web:91cab751656d881a15661d"
+};
+/* ======================================================== */
+
+const app=initializeApp(firebaseConfig),db=getFirestore(app),auth=getAuth(app);
+const HN={RH:"Rabindra House",NH:"Nazrul House",FH:"Fazlul Hoque House",SH:"Shahidullah House"};
+const BN={Sun:"Sunday",Mon:"Monday",Tue:"Tuesday",Wed:"Wednesday",Thu:"Thursday",Fri:"Friday",Sat:"Saturday"};
+const DEF={title:"Duty Roster 129/2026",
+staff:"RH: SD=Sumon Dev, AS=Ahamed Sharif, RA=Ramij Ahamed, MMA=Mohsin Alam, HR=Hasibur Rahman, PCS=Polash Chandra Sorkar*, ZS=Zakia Sultana, MAM=MAM*, SS=Shibly Sadik\nNH: KR=Khalilur Rahman, MTR=Momtazur Rahman, AYS=Afroza Yeasmin Sheli, MSA=Md. Shafiul Azam, SH=Shajjad Hossen, MRK=Md. Rezaul Karim, MNI=Mohammad Nazmul Islam*, MH=Mohammad Mohsarof Hossen*\nFH: MA=Maruf Alam, AA=Afroza Akter, MSH=Mohammad Showket Hossen, ARH=Arif Hossen, IK=Ikramul Hoque, MM=Mintu Mia*, TIK=Tashriful Islam Khan*, JR=Jahiduzaman Rajib, MAH=MAH\nSH: AU=Abbas Uddin, AD=Avijit Dhar, ABS=Abdul Salam, NN=Nafisa Nowshin, MAU=Mohammad Ala-Uddin, TA=Tushar Ahmed*, JU=Jashim Uddin*, SB=Shihsir Bowmick",
+groups:"A: MA AS MRK SB\nB: KR NN IK\nC: AU MMA MH\nD: AA SH PCS\nE: MSH RA TA\nF: SD MAH MNI\nG: ZS ARH JU\nH: AYS ABS MM MAM\nI: AD\nJ: SS MSA MAU TIK",
+roster:"29.11|Sun|AYS|JR|D|E|SS|SH|MM|AD\n30.11|Mon|MAU|AS|F|G|PCS|MNI|AA|NN\n01.12|Tue|ZS|SS|H|I|MAM|MH|ARH|TA\n02.12|Wed|AA|ABS|J|A|SD|KR|TIK|AU\n03.12|Thu|JR|SH|C|B|HR|MNI|MSH|JU\n04.12|Fri|ARH|KR|E|D|MMA|AYS|IK|SB\n05.12|Sat|MA|AU|G|F|PCS|MH|TIK|TA\n06.12|Sun|NN|SB|I|H|MAM|MSA|MM|ABS\n07.12|Mon|ZS-N|MMA|A|J|SD|MNI|AA|AU\n08.12|Tue|AYS-N|IK|B|C|RA|MH|ARH|JU\n09.12|Wed|AS|SD|D|E|ZS|SH|MAH|MAU\n10.12|Thu|SB|ABS|F|G|SS|MRK|IK|AD\n11.12|Fri|HR|MSH|H|I|AS|KR|AA|NN\n12.12|Sat|MMA|MRK|J|A|MAM|MH|MM|AU\n13.12|Sun|AA-N|HR|C|B|RA|MNI|JR|TA\n14.12|Mon|ABS|MAH|E|D|PCS|AYS|MM|JU\n15.12|Tue|IK|JR|G|F|MMA|MRK|MAH|SB\n16.12|Wed|AU|RA|I|H|SS|SH|MSH|ABS|H\n17.12|Thu|NN-N|ARH|A|J|SD|KR|IK|AD\n18.12|Fri|MAH|MA|B|C|ZS|MRK|JR|MAU\n19.12|Sat|SS|MSA|D|E|HR|MNI|MM|JU\n20.12|Sun|MRK|SH|F|G|AS|MH|MAH|TA\n21.12|Mon|ZS|MAU|H|I|RA|AYS|MSH|SB\n22.12|Tue|SH"};
+let S=DEF,TEACH,G,D,me="SH",tab=0,user=null,msg="",T;
+try{me=localStorage.getItem("me")||me}catch(e){}
+
+function load(d){S=d;TEACH={};G={};
+ d.staff.split("\n").forEach(l=>{if(!l.includes(":"))return;const i=l.indexOf(":"),h=l.slice(0,i).trim();
+  TEACH[h]=l.slice(i+1).split(",").map(x=>{x=x.trim();const s=x.endsWith("*");if(s)x=x.slice(0,-1);const p=x.split("=");return[p[0].trim(),(p[1]||p[0]).trim(),s]}).filter(t=>t[0])});
+ d.groups.split("\n").forEach(l=>{if(!l.includes(":"))return;const p=l.split(":");G[p[0].trim()]=p[1].trim().split(/\s+/).filter(Boolean)});
+ D=d.roster.split("\n").map(r=>r.split(/\t|\|/).map(x=>x.trim())).filter(a=>a.length>=4&&/^\d/.test(a[0])).map(a=>({d:a[0].slice(0,5),w:a[1].slice(0,3),ddm:a[2],ndm:a[3],ep:a[4]||"",np:a[5]||"",h:{RH:a[6]||"",NH:a[7]||"",FH:a[8]||"",SH:a[9]||""},H:a[10]==="H"}));
+ document.getElementById("ttl").textContent=d.title||"Duty Roster";
+ document.getElementById("sub").textContent="Faujdarhat Cadet College"+(D.length?" · "+D[0].d+" – "+D[D.length-1].d:"");
+ if(!Object.values(TEACH).some(a=>a.some(t=>t[0]===me)))me=(Object.values(TEACH)[0]||[[""]])[0][0]}
+const hol=r=>r.H||r.w==="Fri";
+const dn=r=>BN[r.w]||r.w;
+function duties(c){const o=[];D.forEach(r=>{const t=[];
+ if(r.ddm===c||r.ddm===c+"-N")t.push("DDM");
+ if(r.ndm===c)t.push("NDM");
+ for(const h in r.h)if(r.h[h]===c)t.push("HDM · "+h);
+ if(r.ep&&G[r.ep]&&G[r.ep].includes(c))t.push("EP · Group "+r.ep);
+ if(r.np&&G[r.np]&&G[r.np].includes(c))t.push("NP · Group "+r.np);
+ if(t.length)o.push({r,t})});return o}
+const tk=()=>{const n=new Date();return("0"+n.getDate()).slice(-2)+"."+("0"+(n.getMonth()+1)).slice(-2)};
+const bd=a=>a.map(y=>'<span class="badge">'+y+"</span>").join("");
+
+function mine(){
+ const opts=Object.keys(TEACH).map(h=>'<optgroup label="'+(HN[h]||h)+'">'+TEACH[h].map(t=>'<option value="'+t[0]+'"'+(t[0]===me?" selected":"")+">"+t[0]+" – "+t[1]+"</option>").join("")+"</optgroup>").join("");
+ const du=duties(me),cnt={};du.forEach(x=>x.t.forEach(s=>{const k=s.split(" ")[0];cnt[k]=(cnt[k]||0)+1}));
+ const k=tk(),td=du.find(x=>x.r.d===k);
+ let s='<div class="card"><div class="mu">Select your code</div><select id="sel">'+opts+'</select><div class="chips">'+Object.keys(cnt).map(k=>'<span class="chip">'+k+": "+cnt[k]+"</span>").join("")+'<span class="chip">Total '+du.length+' days</span></div></div>';
+ s+='<div class="card '+(td?"today":"")+'"><b>Today ('+k+")</b><div>"+(td?bd(td.t):'<span class="mu">No duty today</span>')+"</div></div><h3>All duties this month</h3>";
+ du.forEach(x=>{s+='<div class="card '+(hol(x.r)?"hol":"")+(x.r.d===k?" today":"")+'"><div class="row"><span class="date">'+x.r.d+'</span><span class="day">'+dn(x.r)+(hol(x.r)?" · Holiday":"")+"</span></div><div>"+bd(x.t)+"</div></div>"});
+ return s}
+function full(){
+ let s='<div class="mu" style="margin:6px 2px">Yellow = duties of '+me+" (change the code in My Duty)</div>"+'<div class="wrap"><table><tr><th>Date</th><th>Day</th><th>DDM</th><th>NDM</th><th>EP</th><th>NP</th><th>RH</th><th>NH</th><th>FH</th><th>SH</th></tr>';
+ D.forEach(r=>{const c=(v,g)=>{const on=g?(G[v]&&G[v].includes(me)):(v===me||v===me+"-N");return"<td"+(on?' class="hi"':"")+">"+v+"</td>"};
+  s+="<tr"+(hol(r)?' class="hol"':"")+"><td><b>"+r.d+"</b></td><td>"+r.w+"</td>"+c(r.ddm)+c(r.ndm)+c(r.ep,1)+c(r.np,1)+c(r.h.RH)+c(r.h.NH)+c(r.h.FH)+c(r.h.SH)+"</tr>"});
+ s+="</table></div><h3>Prep Group</h3>";
+ Object.keys(G).forEach(k=>{s+='<div class="t"><b>'+k+"</b><span>"+G[k].join(", ")+"</span></div>"});return s}
+function staff(){let s="";
+ for(const h in TEACH){s+="<h3>"+(HN[h]||h)+" ("+h+')</h3><div class="card">'+TEACH[h].map(t=>'<div class="t"><span><b>'+t[0]+"</b> · "+t[1]+"</span><span>"+(t[2]?'<span class="chip">2nd Class</span>':"")+"</span></div>").join("")+"</div>"}
+ return s+'<p class="mu">2nd Class teachers do only HDM and rotate through the Prep Groups. Female teachers do DDM instead of NDM (marked -N).</p>'}
+function admin(){
+ if(!user)return'<div class="card"><b>Admin login</b><input id="em" type="email" placeholder="Admin email" autocomplete="username"><input id="pw" type="password" placeholder="Password" autocomplete="current-password"><button class="pb" id="li">Sign in</button><div class="er" id="m">'+msg+"</div></div>";
+ return'<div class="card"><b>Admin panel</b> <span class="mu">'+user.email+'</span><br><br>Title<input id="a_t" value="'+S.title.replace(/"/g,"&quot;")+'">Roster rows (paste from Excel/Sheets: Date, Day, DDM, NDM, EP, NP, RH, NH, FH, SH, [H for holiday])<textarea id="a_r" style="min-height:260px">'+S.roster+'</textarea>Staff (one line per house; CODE=Name, add * for 2nd Class)<textarea id="a_s">'+S.staff+'</textarea>Prep groups (Group: codes)<textarea id="a_g">'+S.groups+'</textarea><button class="pb" id="pub">Publish</button><button class="pb" id="so" style="background:#777">Sign out</button><div id="m" class="'+(msg.startsWith("Published")?"ok":"er")+'">'+msg+"</div></div>"}
+function draw(){
+ T=["My Duty","Full Roster","Staff","Admin"];
+ document.getElementById("nav").innerHTML=T.map((t,i)=>'<button class="'+(i===tab?"on":"")+'" data-i="'+i+'">'+t+"</button>").join("");
+ document.getElementById("app").innerHTML=[mine,full,staff,admin][tab]();
+ const $=id=>document.getElementById(id),on=(id,f)=>{const e=$(id);if(e)e.onclick=f};
+ const s=$("sel");if(s)s.onchange=()=>{me=s.value;try{localStorage.setItem("me",me)}catch(e){}draw()};
+ document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=+b.dataset.i;msg="";draw();scrollTo(0,0)});
+ on("li",async()=>{try{await signInWithEmailAndPassword(auth,$("em").value.trim(),$("pw").value);msg=""}catch(e){msg="Sign-in failed: "+(e.code||e.message);draw()}});
+ on("so",()=>signOut(auth));
+ on("pub",async()=>{const d={title:$("a_t").value.trim(),roster:$("a_r").value.trim(),staff:$("a_s").value.trim(),groups:$("a_g").value.trim()};
+  try{load(d);if(!D.length)throw new Error("No roster rows found");await setDoc(doc(db,"app","data"),{...d,updated:Date.now()});msg="Published ("+D.length+" days). Everyone sees it now."}catch(e){msg="Could not publish: "+(e.code||e.message)}draw()})}
+onAuthStateChanged(auth,u=>{user=u;if(tab===3)draw()});
+(async()=>{try{const x=await getDoc(doc(db,"app","data"));load(x.exists()?x.data():DEF)}catch(e){load(DEF)}draw()})();
+</script>
+</body>
+</html>
